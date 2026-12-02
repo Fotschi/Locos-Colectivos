@@ -1,4 +1,3 @@
-const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 const OVERPASS_MIRRORS = [
   'https://overpass.private.coffee/api/interpreter',
@@ -12,48 +11,9 @@ const EXCLUDED_SPORTS = /skater|skate|tennis|golf|beach|reit|hund|stock|eislauf/
 const pitchCache = new Map();
 
 /**
- * Sucht einen Ort in Österreich / DACH über die schnelle Open-Meteo Geocoding API (ohne API-Key).
- */
-export async function searchLocation(query) {
-  const trimmed = query.trim();
-  if (trimmed.length < 2) {
-    throw new Error('Bitte mindestens 2 Zeichen für den Ort eingeben.');
-  }
-
-  const params = new URLSearchParams({
-    name: trimmed,
-    count: '10',
-    language: 'de',
-    format: 'json'
-  });
-
-  const res = await fetch(`${GEOCODING_URL}?${params.toString()}`);
-  if (!res.ok) {
-    throw new Error(`Ortssuche fehlgeschlagen (Status ${res.status}).`);
-  }
-
-  const data = await res.json();
-  const list = Array.isArray(data.results) ? data.results : [];
-
-  const dach = list.filter((item) => ['AT', 'DE', 'CH'].includes(item.country_code));
-  const best = dach[0] || list[0];
-
-  if (!best) {
-    throw new Error(`Kein Ort für „${trimmed}“ gefunden.`);
-  }
-
-  return {
-    name: best.name,
-    displayName: [best.name, best.admin1, best.country].filter(Boolean).join(', '),
-    lat: Number(best.latitude),
-    lon: Number(best.longitude)
-  };
-}
-
-/**
  * Lädt alle Fußballplätze, Stadien & Vereinsanlagen im Umkreis (Meter):
  * 1) Sofortige Schnell-Treffer (< 250 ms) über Photon (inkl. SV/SC/FC/TSU/USC/Arena/Stadion)
- * 2) Komplette Detail-Liste aller Haupt-, Trainings- und Dorfplätze über parallele Overpass-Mirrors ohne Abschneide-Limit.
+ * 2) Komplette Detail-Liste aller Haupt-, Trainings- und Dorfplätze über parallele Overpass-Mirrors.
  */
 export async function fetchSoccerPitches(lat, lon, radiusMeters = 8000, onQuickResult) {
   const cacheKey = `${lat.toFixed(3)}:${lon.toFixed(3)}:${radiusMeters}`;
@@ -87,7 +47,6 @@ async function fetchOverpassRace(lat, lon, dLat, dLon) {
   const north = (lat + dLat).toFixed(4);
   const east = (lon + dLon).toFixed(4);
 
-  // Kein niedriges out-Limit mehr, damit nördliche Orte (z. B. Alpenstadion SV Stetten) nie abgeschnitten werden
   const query = `[out:json][timeout:20];(way["leisure"="pitch"]["sport"~"soccer|futsal"](${south},${west},${north},${east});node["leisure"="pitch"]["sport"~"soccer|futsal"](${south},${west},${north},${east});way["leisure"="sports_centre"]["sport"~"soccer"](${south},${west},${north},${east});way["leisure"="stadium"](${south},${west},${north},${east});node["leisure"="stadium"](${south},${west},${north},${east}););out center qt;`;
 
   try {
@@ -159,7 +118,6 @@ function mapOverpassElements(elements) {
 
 async function fetchPhotonQuick(lat, lon, dLat, dLon) {
   const bbox = `${(lon - dLon).toFixed(4)},${(lat - dLat).toFixed(4)},${(lon + dLon).toFixed(4)},${(lat + dLat).toFixed(4)}`;
-  // Deckt benannte Stadien & Vereinsplätze wie "Alpenstadion SV Stetten", "TSU ...", "USC ...", "Arena" sofort ab
   const batches = [
     ['Sportplatz', 'Stadion', 'Arena'],
     ['SV', 'SC', 'FC'],

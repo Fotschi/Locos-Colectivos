@@ -34,7 +34,7 @@ const VALID_ROUTES = ['platzfinder', 'blog', 'spielplan', 'trikots', 'kabine', '
 
 const PAGE_TITLES = {
   home: 'Locos Colectivos · Offizielle Website · Fußballverein Niederösterreich',
-  platzfinder: 'Platzfinder & Wettercheck · Locos Colectivos',
+  platzfinder: 'Platzfinder · Locos Colectivos',
   blog: 'Club-Journal & Spielberichte · Locos Colectivos',
   spielplan: 'Spielplan, Turniere & Ergebnisse · Locos Colectivos',
   trikots: 'Match Trikots 2026 · Schwarz & Gold · Locos Colectivos',
