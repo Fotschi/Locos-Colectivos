@@ -28,11 +28,13 @@ import SquadSection from './components/SquadSection';
 import BlogSection from './components/BlogSection';
 import SpielplanSection from './components/SpielplanSection';
 import HistorieSection from './components/HistorieSection';
+import PlatzfinderSection from './components/PlatzfinderSection';
 
-const VALID_ROUTES = ['blog', 'spielplan', 'trikots', 'kabine', 'historie', 'kontakt'];
+const VALID_ROUTES = ['platzfinder', 'blog', 'spielplan', 'trikots', 'kabine', 'historie', 'kontakt'];
 
 const PAGE_TITLES = {
   home: 'Locos Colectivos · Offizielle Website · Fußballverein Niederösterreich',
+  platzfinder: 'Platzfinder & Wettercheck · Locos Colectivos',
   blog: 'Club-Journal & Spielberichte · Locos Colectivos',
   spielplan: 'Spielplan, Turniere & Ergebnisse · Locos Colectivos',
   trikots: 'Match Trikots 2026 · Schwarz & Gold · Locos Colectivos',
@@ -43,9 +45,9 @@ const PAGE_TITLES = {
 
 const MOBILE_TABS = [
   { id: 'home', label: 'Start', icon: Home },
+  { id: 'platzfinder', label: 'Plätze', icon: MapPin },
   { id: 'blog', label: 'Journal', icon: BookOpen },
   { id: 'spielplan', label: 'Spiele', icon: Trophy },
-  { id: 'trikots', label: 'Trikots', icon: Shirt },
   { id: 'kabine', label: 'Kader', icon: Users },
   { id: 'historie', label: 'Chronik', icon: Clock }
 ];
@@ -773,6 +775,9 @@ const App = () => {
             </section>
           </>
         )}
+
+        {/* EIGENE SEITE: PLATZFINDER & WETTERCHECK */}
+        {page === 'platzfinder' && <PlatzfinderSection navigate={navigate} />}
 
         {/* EIGENE SEITE: BLOG / JOURNAL */}
         {page === 'blog' && (

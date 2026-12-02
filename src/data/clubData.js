@@ -4,6 +4,7 @@ export const INSTAGRAM = 'https://www.instagram.com/locoscolectivos/';
 
 export const PAGES = [
   { id: 'home', hash: '#/', label: 'START' },
+  { id: 'platzfinder', hash: '#/platzfinder', label: 'PLÄTZE' },
   { id: 'blog', hash: '#/blog', label: 'JOURNAL' },
   { id: 'spielplan', hash: '#/spielplan', label: 'SPIELPLAN' },
   { id: 'trikots', hash: '#/trikots', label: 'TRIKOTS' },
