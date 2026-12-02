@@ -5,12 +5,11 @@ import { fetchSoccerPitches, searchLocation } from '../services/pitchApi';
 import { fetchPitchWeather } from '../services/weatherApi';
 import { enrichAndFilterPitches, evaluatePlayability, SURFACE_LABELS } from '../utils/pitchLogic';
 
-const PRESET_TOWNS = [
-  { label: 'Korneuburg', lat: 48.3447, lon: 16.3331 },
-  { label: 'Hollabrunn', lat: 48.562, lon: 16.0785 },
-  { label: 'Langenzersdorf', lat: 48.3069, lon: 16.3564 },
-  { label: 'Mistelbach', lat: 48.57, lon: 16.5766 }
-];
+const DEFAULT_ORIGIN = {
+  label: 'Korneuburg',
+  lat: 48.3447,
+  lon: 16.3331
+};
 
 const LEVEL_STYLES = {
   optimal: 'bg-[#dcfce7] text-[#14532d] border-[#86efac] dark:bg-[#14532d]/40 dark:text-[#bbf7d0] dark:border-[#22c55e]/40',
@@ -20,29 +19,34 @@ const LEVEL_STYLES = {
 };
 
 const PlatzfinderSection = ({ navigate }) => {
-  const [query, setQuery] = useState('Korneuburg');
+  const [query, setQuery] = useState(DEFAULT_ORIGIN.label);
   const [radiusKm, setRadiusKm] = useState(8);
   const [surfaceFilter, setSurfaceFilter] = useState('alle');
 
-  const [origin, setOrigin] = useState(PRESET_TOWNS[0]);
+  const [origin, setOrigin] = useState(DEFAULT_ORIGIN);
   const [rawPitches, setRawPitches] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
 
-  const [status, setStatus] = useState('idle'); // idle | loading | ready | error
+  const [status, setStatus] = useState('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
   const [weather, setWeather] = useState(null);
-  const [weatherState, setWeatherState] = useState('idle'); // idle | loading | ready | error
+  const [weatherState, setWeatherState] = useState('idle');
   const [weatherError, setWeatherError] = useState('');
 
   const loadForCoords = async (targetOrigin, km) => {
     setStatus('loading');
     setErrorMsg('');
+    setOrigin(targetOrigin);
+
     try {
-      const data = await fetchSoccerPitches(targetOrigin.lat, targetOrigin.lon, km * 1000);
-      setOrigin(targetOrigin);
+      const data = await fetchSoccerPitches(targetOrigin.lat, targetOrigin.lon, km * 1000, (quickData) => {
+        setRawPitches(quickData);
+        setSelectedId((prev) => prev || quickData[0]?.id || null);
+        setStatus('ready');
+      });
       setRawPitches(data);
-      setSelectedId(data[0]?.id || null);
+      setSelectedId((prev) => (data.some((p) => p.id === prev) ? prev : data[0]?.id || null));
       setStatus('ready');
     } catch (err) {
       setErrorMsg(err.message || 'Plätze konnten nicht geladen werden.');
@@ -51,7 +55,7 @@ const PlatzfinderSection = ({ navigate }) => {
   };
 
   useEffect(() => {
-    loadForCoords(PRESET_TOWNS[0], radiusKm);
+    loadForCoords(DEFAULT_ORIGIN, radiusKm);
   }, []);
 
   const filteredPitches = useMemo(
@@ -115,11 +119,6 @@ const PlatzfinderSection = ({ navigate }) => {
     }
   };
 
-  const handlePreset = (town) => {
-    setQuery(town.label);
-    loadForCoords(town, radiusKm);
-  };
-
   const playability = useMemo(
     () => evaluatePlayability(weather, selectedPitch?.surface),
     [weather, selectedPitch?.surface]
@@ -146,11 +145,10 @@ const PlatzfinderSection = ({ navigate }) => {
           </p>
         </div>
 
-        {/* Such- und Filterleiste */}
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 mb-4 rounded-[2px] border border-black/15 dark:border-white/15 bg-[#faf8f4] dark:bg-[#11141c]"
+          className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 mb-5 rounded-[2px] border border-black/15 dark:border-[#d4af37]/30 bg-[#faf8f4] dark:bg-[#11141c]"
         >
           <div className="sm:col-span-5">
             <label
@@ -164,7 +162,7 @@ const PlatzfinderSection = ({ navigate }) => {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="z. B. Korneuburg, Hollabrunn …"
+              placeholder="z. B. Korneuburg, Stetten, Wien …"
               aria-invalid={status === 'error' ? 'true' : 'false'}
               aria-describedby={status === 'error' ? 'pitch-search-error' : undefined}
               className="w-full h-11 px-3 rounded-[2px] border border-black/25 dark:border-white/25 bg-white dark:bg-[#090b10] text-[#090b10] dark:text-white text-[15px]"
@@ -226,26 +224,6 @@ const PlatzfinderSection = ({ navigate }) => {
           </div>
         </form>
 
-        {/* Schnellwahl für Vereinsregion (erspart erneutes Tippen) */}
-        <div className="flex flex-wrap items-center gap-2 mb-5">
-          <span className="font-sans text-[13px] text-black/65 dark:text-white/65">Schnellwahl NÖ:</span>
-          {PRESET_TOWNS.map((town) => (
-            <button
-              key={town.label}
-              type="button"
-              onClick={() => handlePreset(town)}
-              className={`min-h-[32px] px-3 py-1 rounded-[2px] text-[13px] font-sans font-semibold border ${
-                origin.label === town.label
-                  ? 'bg-[#090b10] text-white border-[#090b10] dark:bg-[#d4af37] dark:text-[#090b10] dark:border-[#d4af37]'
-                  : 'bg-transparent text-[#090b10] dark:text-white border-black/20 dark:border-white/20 hover:border-black/50'
-              }`}
-            >
-              {town.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Status- & Fehlermeldung (ARIA-Live vorbereitet) */}
         <div aria-live="polite" className="mb-4">
           {status === 'error' && (
             <p
@@ -269,7 +247,6 @@ const PlatzfinderSection = ({ navigate }) => {
           )}
         </div>
 
-        {/* Hauptbereich: Karte + Liste & Wettercheck */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-4">
             <PitchMap
@@ -279,9 +256,8 @@ const PlatzfinderSection = ({ navigate }) => {
               onSelectPitch={setSelectedId}
             />
 
-            {/* Ausgewählter Platz + Live-Wetter & Bespielbarkeits-Logik */}
             {selectedPitch && (
-              <div className="p-5 rounded-[2px] border border-black/15 dark:border-white/15 bg-[#faf8f4] dark:bg-[#11141c]">
+              <div className="p-5 rounded-[2px] border border-black/15 dark:border-[#d4af37]/30 border-t-2 border-t-[#d4af37] bg-[#faf8f4] dark:bg-[#11141c]">
                 <div className="flex flex-wrap items-start justify-between gap-3 pb-3 mb-4 border-b border-black/10 dark:border-white/10">
                   <div>
                     <h2 className="font-serif font-bold text-[21px] text-[#090b10] dark:text-white">
@@ -369,9 +345,8 @@ const PlatzfinderSection = ({ navigate }) => {
             )}
           </div>
 
-          {/* Tastatur- & Klick-Liste als Alternative zur Karte */}
           <div className="lg:col-span-5">
-            <div className="rounded-[2px] border border-black/15 dark:border-white/15 bg-white dark:bg-[#11141c]">
+            <div className="rounded-[2px] border border-black/15 dark:border-[#d4af37]/30 bg-white dark:bg-[#11141c]">
               <div className="px-4 py-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
                 <h2 className="font-sans font-bold text-[15px] text-[#090b10] dark:text-white">
                   Gefundene Plätze
